@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+data_reelle_fournie/
+logs/
+reports/
+models/
+.env
+*.db
+*.sqlite*
+*.csv
+*.xlsx
+*.pkl
+*.joblib
+*.pem
+*.key

@@ -1,0 +1,37 @@
+# /etc/systemd/system/creditscore-api.service
+#   systemctl daemon-reload && systemctl enable --now creditscore-api
+#   journalctl -u creditscore-api -f      # suivre les logs
+#
+# Hypothèses (à adapter) : code dans /opt/creditscore/creditscore_ai, environnement
+# virtuel Python dans /opt/creditscore/venv, utilisateur système "creditscore".
+[Unit]
+Description=CréditScore AI - API centrale
+After=network.target
+
+[Service]
+User=creditscore
+Group=creditscore
+WorkingDirectory=/opt/creditscore/creditscore_ai
+# Secrets et réglages de production : fichier lisible par root seul (chmod 600).
+EnvironmentFile=/etc/creditscore/api.env
+# 127.0.0.1 : l'API n'est joignable QUE par nginx, jamais depuis Internet.
+# --workers 1 : la limitation de débit interne et SQLite sont prévus pour un
+# seul processus (voir deploy/README_DEPLOIEMENT.md, "Pour aller plus loin").
+ExecStart=/opt/creditscore/venv/bin/uvicorn api.main:app \
+    --host 127.0.0.1 --port 8000 --workers 1 \
+    --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+# Durcissement : le service ne peut écrire que dans ses propres dossiers.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/opt/creditscore/creditscore_ai/data /opt/creditscore/creditscore_ai/logs /opt/creditscore/creditscore_ai/models /opt/creditscore/creditscore_ai/reports
+
+[Install]
+WantedBy=multi-user.target
